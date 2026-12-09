@@ -245,6 +245,11 @@ input[type=range]{padding:0;min-height:26px;border:0;background:transparent;acce
     <div class="row"><button id="bBackup">Copier la sauvegarde</button><button id="bRestoreShow">Restaurer</button><button class="ghost" id="bResetPea">Vider les positions PEA</button></div>
     <div id="restoreBox" hidden><textarea id="restoreTxt" placeholder="Colle ici une sauvegarde"></textarea><button class="pri" id="bRestore" style="margin-top:10px">Restaurer</button></div>
     <p class="sub" id="saveState"></p>
+    <div style="border-top:1px solid var(--hair);margin-top:18px;padding-top:18px">
+      <div style="font-weight:500">Relais eToro (mise à jour automatique)</div>
+      <p class="sub" style="margin:4px 0 12px">Adresse de ton relais Cloudflare et le code que tu as choisi. Laisse vide pour continuer avec le copier-coller.</p>
+      <div class="f6"><label>Adresse du relais<input id="rlUrl" placeholder="https://patrimoine-etoro.xxx.workers.dev" inputmode="url" autocomplete="off"></label><label>Code<input id="rlCode" type="password" autocomplete="off"></label><button class="pri" id="rlSave" type="button">Enregistrer et tester</button></div>
+    </div>
   </details>
 </div></section>
 
@@ -323,7 +328,7 @@ E.hold = seedHold();E.directInv=0;
 function rows(){
   const r=[];
   if(view!=="etoro") S.pea.lines.forEach(l=>{const inv=l.qty*l.pru,val=l.qty*(l.price||l.pru);r.push({acc:"pea",id:l.id,name:l.name,qty:l.qty,pru:l.pru,price:l.price||l.pru,inv,val,sector:l.sector||"Non classé",type:l.type||"Action",country:l.country||"France",ccy:"EUR",src:""})});
-  if(view!=="pea") E.hold.forEach(h=>{const m=meta(h.sym),inv=h.inv/E.fx,val=(h.inv+h.pnl)/E.fx;r.push({acc:"etoro",id:h.sym,name:m.name,sym:h.sym,qty:h.units,pru:h.units?inv/h.units:0,price:h.units?val/h.units:0,inv,val,sector:m.sector,type:m.type,country:m.country,ccy:m.ccy,src:[...h.src].join(", ")})});
+  if(view!=="pea") E.hold.forEach(h=>{const m=meta(h.sym);if(!META[h.sym]&&h.name)m.name=h.name;const inv=h.inv/E.fx,val=(h.inv+h.pnl)/E.fx;r.push({acc:"etoro",id:h.sym,name:m.name,sym:h.sym,qty:h.units,pru:h.units?inv/h.units:0,price:h.units?val/h.units:0,inv,val,sector:m.sector,type:m.type,country:m.country,ccy:m.ccy,src:[...h.src].join(", ")})});
   return r;
 }
 function accTotals(acc){
@@ -506,7 +511,19 @@ function applyEtoro(e){if(!e||!e.hold)return false;E.asOf=e.asOf;E.fx=e.fx||E.fx
 function loadEtoro(){try{applyEtoro(JSON.parse(localStorage.getItem(LSE)||"null"))}catch(e){}}
 function saveEtoro(e){try{localStorage.setItem(LSE,JSON.stringify(e))}catch(x){}}
 function setStatus(){$("status").textContent=(E.asOf?"eToro : relevé du "+new Date(E.asOf).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"eToro : aucun relevé pour l'instant")+" · données enregistrées sur cet appareil"}
-$("bRefresh").onclick=()=>{const d=document.querySelector(".foot details");d.open=true;$("restoreBox").hidden=false;$("restoreTxt").placeholder="Colle ici le texte copié depuis ta page Claude (bouton « Copier pour l'appli mobile »)";$("restoreTxt").focus();d.scrollIntoView({behavior:"smooth"})};
+const LSR=LS+"-relay";let relay={};try{relay=JSON.parse(localStorage.getItem(LSR)||"{}")}catch(e){}
+$("rlUrl").value=relay.url||"";
+async function fetchRelay(manual){if(!relay.url)return false;$("bRefresh").textContent="Actualisation…";
+  try{const r=await fetch(relay.url,{headers:{Authorization:"Bearer "+(relay.code||"")},cache:"no-store"});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||("erreur "+r.status));
+    if(!d.fx)d.fx=E.fx;applyEtoro(d);saveEtoro(d);setStatus();$("status").textContent="eToro en direct · mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · données enregistrées sur cet appareil";render();autoSnap();if(manual)toast("eToro actualisé");return true}
+  catch(e){$("status").textContent="Relais eToro injoignable ("+e.message+") · dernier relevé affiché";if(manual)toast("Échec : "+e.message);return false}
+  finally{$("bRefresh").textContent="Actualiser eToro"}}
+function openPaste(){const d=document.querySelector(".foot details");d.open=true;$("restoreBox").hidden=false;$("restoreTxt").placeholder="Colle ici le texte copié depuis ta page Claude (bouton « Copier pour l'appli mobile »)";$("restoreTxt").focus();d.scrollIntoView({behavior:"smooth"})}
+$("bRefresh").onclick=()=>{if(relay.url)fetchRelay(true);else openPaste()};
+$("rlSave").onclick=async()=>{relay={url:$("rlUrl").value.trim(),code:$("rlCode").value};try{localStorage.setItem(LSR,JSON.stringify(relay))}catch(e){}$("rlCode").value="";
+  if(!relay.url){toast("Relais désactivé");$("bRefresh").textContent="Mettre à jour eToro";return}if(await fetchRelay(true))toast("Relais connecté")};
+setInterval(()=>{if(relay.url&&document.visibilityState==="visible")fetchRelay(false)},600000);
+document.addEventListener("visibilitychange",()=>{if(relay.url&&document.visibilityState==="visible"&&Date.now()-new Date(E.asOf||0)>300000)fetchRelay(false)});
 $("bRestore").onclick=async()=>{try{const d=JSON.parse($("restoreTxt").value);let msg;
   if(d.kind==="patrimoine-export"){applyEtoro(d.etoro);saveEtoro(d.etoro);Object.assign(S,d.data);lsSave();msg="Appli mise à jour"}
   else if(d.pea){Object.assign(S,d);lsSave();msg="Sauvegarde restaurée"}else throw 0;
@@ -514,6 +531,7 @@ $("bRestore").onclick=async()=>{try{const d=JSON.parse($("restoreTxt").value);le
 
 // ---------- démarrage ----------
 lsLoad();loadEtoro();ready.pea=ready.snaps=true;render();setStatus();autoSnap();
+if(relay.url){$("bRefresh").textContent="Actualiser eToro";fetchRelay(false)}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
