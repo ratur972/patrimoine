@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Patrimoine">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Patrimoine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banque privée — calme, précis, sûr de lui ; rien qui crie
+   IDEA: le relevé patrimonial imprimé sur papier noir, chiffres gravés
+   PICTURE: la valeur totale en très grand + la courbe d'évolution en dessous, pleine largeur
+   COLOUR/TYPE: noir encre #0b0c0e, surfaces graphite, ivoire froid pour le texte, platine en accent ; menthe/corail pour gains/pertes. Instrument Serif pour les chiffres phares, Inter Tight pour l'interface
+   LAYOUT: barre fine, héros chiffre+courbe, bandeau de KPI à filets, puis sections aérées ; formulaires repliés */
+:root{color-scheme:dark;--bg:#0b0c0e;--s1:#121417;--s2:#191c20;--hair:#24282e;--hair2:#2f343b;--ink:#eef0f3;--mute:#8b929c;--dim:#5d646e;--plat:#d9dde3;--up:#7fdcb4;--dn:#ff8a7a;--pea:#a9c7ff;--eto:#c8b6ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.01em}
+h2{font:400 28px/1.1 "Instrument Serif",Georgia,serif;margin:0}
+.sec{padding:44px 0 0}.sec>.wrap>header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:18px}
+.sub{color:var(--mute);font-size:14px}
+.mute{color:var(--mute)}.up{color:var(--up)}.dn{color:var(--dn)}
+.panel{background:var(--s1);border:1px solid var(--hair);border-radius:18px;padding:22px}
+button{font:inherit;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--hair2);border-radius:99px;padding:8px 16px;min-height:40px;cursor:pointer;transition:border-color .2s,background .2s}
+button:hover{border-color:var(--plat)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:1.5px solid var(--plat);outline-offset:2px}
+button.pri{background:var(--plat);color:#0b0c0e;border-color:var(--plat);font-weight:600}button.pri:hover{background:#fff}
+button.sm{min-height:32px;padding:3px 12px;font-size:13px}
+button.ghost{border-color:transparent;color:var(--mute)}button.ghost:hover{color:var(--ink);border-color:var(--hair2)}
+input,select{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--hair2);border-radius:12px;padding:9px 12px;min-height:44px;width:100%}
+label{display:block;font-size:12.5px;color:var(--mute)}label input,label select{margin-top:5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.f6{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;align-items:end}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:13px 10px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}
+th{color:var(--dim);font-weight:500;font-size:12.5px}th:first-child,td:first-child,th.l,td.l{text-align:left}
+tbody tr:hover td{background:#ffffff05}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:99px;border:1px solid}
+.tag.pea{color:var(--pea);border-color:#a9c7ff44}.tag.etoro{color:var(--eto);border-color:#c8b6ff44}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--s2);border:1px solid var(--hair2);font-size:11.5px;font-weight:600;color:var(--plat);margin-right:10px;vertical-align:middle;flex:none}
+body.hide .amt{filter:blur(9px)}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:11px 8px}}
+</style>
+</head>
+<body>
+
+<style>
+@media(max-width:600px){.bar{position:static!important}.brand{display:none!important}}
+#bPrices,label:has(#lTicker){display:none}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.bar{padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5;background:#0b0c0ecc;backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-top:12px;padding-bottom:12px}
+.brand{font:400 24px/1 "Instrument Serif",serif;display:flex;align-items:center;gap:10px}
+.brand i{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,#fff,#8b929c,#fff,#5d646e,#fff);display:inline-block}
+.seg{display:inline-flex;border:1px solid var(--hair2);border-radius:99px;padding:3px}
+.seg button{border:0;min-height:34px;padding:4px 14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--plat);color:#0b0c0e;font-weight:600}
+</style>
+<nav class="bar"><div class="wrap">
+  <div class="brand"><i></i>Patrimoine</div>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Compte affiché">
+      <button data-v="all" aria-pressed="true">Tout</button>
+      <button data-v="pea" aria-pressed="false">PEA</button>
+      <button data-v="etoro" aria-pressed="false">eToro</button>
+    </div>
+    <button class="ghost" id="bHide">Masquer</button>
+    <button class="ghost" id="bReport">Rapport</button>
+    <button id="bRefresh">Mettre à jour eToro</button>
+  </div>
+</div></nav>
+
+<style>
+.hero{padding:44px 0 0}
+.hero .lab{color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
+.hero .big{font:400 clamp(54px,9vw,104px)/1 "Instrument Serif",serif;letter-spacing:-.02em;margin:10px 0 14px;background:linear-gradient(180deg,#fff 30%,#aeb4bd);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.chip{display:inline-flex;gap:8px;align-items:center;font-size:15px;padding:6px 14px;border-radius:99px;border:1px solid var(--hair2);background:var(--s1)}
+.chart{margin-top:30px;border-top:1px solid var(--hair);padding-top:18px}
+.chart .legend{display:flex;gap:18px;font-size:13px;color:var(--mute);align-items:center}
+.legend i{display:inline-block;width:16px;height:2px;margin-right:7px;vertical-align:middle}
+.evostats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 20px;margin-top:8px}
+.evostats div{padding:10px 0}.evostats dt{font-size:12.5px;color:var(--dim)}.evostats dd{margin:2px 0 0;font-size:17px;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;min-height:26px;border:0;background:transparent;accent-color:var(--plat)}
+</style>
+<section class="hero"><div class="wrap">
+  <div class="lab"><span id="heroLab">Valeur totale · PEA + eToro</span></div>
+  <div class="big amt" id="heroVal">—</div>
+  <div class="row"><span class="chip amt" id="heroChip"></span><span class="sub amt" id="heroSub"></span></div>
+  <div class="sub" id="status" style="margin-top:12px;font-size:13px">Chargement…</div>
+  <div class="chart">
+    <div class="row" style="justify-content:space-between">
+      <div class="legend"><span><i style="background:var(--plat)"></i>Valeur</span><span><i style="background:repeating-linear-gradient(90deg,#5d646e 0 4px,transparent 4px 7px)"></i>Investi</span></div>
+      <div class="row"><button class="sm ghost" id="bSnap">Instantané du jour</button><button class="sm ghost" id="bClearSnap">Vider l'historique</button></div>
+    </div>
+    <div class="fig"><svg id="evoSvg"></svg></div>
+    <input type="range" id="evoSlider" min="0" max="0" value="0" aria-label="Choisir un instantané">
+    <dl class="evostats" id="evoInfo"></dl>
+  </div>
+</div></section>
+
+<style>
+.kband{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-top:26px}
+.kband>div{padding:20px 18px 20px 0;border-right:1px solid var(--hair);padding-left:18px}.kband>div:first-child{padding-left:0}.kband>div:last-child{border-right:0}
+.kband .k{font-size:12.5px;color:var(--dim)}.kband .v{font:400 30px/1.15 "Instrument Serif",serif;margin:6px 0 2px;white-space:nowrap}.kband .s{font-size:12.5px;color:var(--mute)}
+@media(max-width:600px){.kband>div{border-right:0;border-bottom:1px solid var(--hair);padding-left:0}}
+.insights{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.insights>span{font-size:13px;color:var(--mute);border:1px solid var(--hair);border-radius:99px;padding:6px 13px;background:var(--s1)}.insights b{color:var(--ink);font-weight:500}
+</style>
+<section><div class="wrap">
+  <div class="kband" id="kpis"></div>
+  <div class="insights" id="strip"></div>
+</div></section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px}.tools input,.tools select{width:auto;min-height:40px;border-radius:99px;font-size:14px}
+</style>
+<section class="sec"><div class="wrap">
+  <header><div><h2>Portefeuille</h2><div class="sub" id="nLines"></div></div>
+    <div class="tools"><input id="search" placeholder="Rechercher" aria-label="Rechercher une ligne"><select id="sort" aria-label="Trier"><option value="name">A → Z</option><option value="val">Valeur</option><option value="pct">Évolution</option><option value="pnl">+/- latente</option></select></div></header>
+  <div class="panel" style="padding:6px 18px">
+    <div class="scroll"><table id="tbl"><thead><tr><th>Valeur</th><th class="l">Compte</th><th>Qté</th><th>PRU</th><th>Cours</th><th>Investi</th><th>Valeur actuelle</th><th>+/- latente</th><th>Évol.</th><th>Poids</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <p class="sub" style="font-size:12.5px" id="fxNote"></p>
+</div></section>
+
+<style>
+.pea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.pea{grid-template-columns:minmax(0,1fr)}}
+.drop{display:flex;gap:16px;align-items:center;border:1px dashed var(--hair2);border-radius:18px;padding:22px;cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--plat);background:#ffffff06}
+.drop svg{flex:none}
+.acc summary{display:flex;justify-content:space-between;align-items:center;font-weight:500}
+.acc summary::after{content:"+";font-size:22px;color:var(--mute);transition:transform .2s}.acc[open] summary::after{transform:rotate(45deg)}
+.acc[open] summary{margin-bottom:16px}
+</style>
+<section class="sec"><div class="wrap">
+  <header><div><h2>PEA BoursoBank</h2><div class="sub">Importe ton relevé ou gère tes lignes à la main</div></div><button class="sm" id="bPrices">Mettre à jour les cours via eToro</button></header>
+  <div class="pea">
+    <div style="display:grid;gap:16px">
+      <label class="drop" id="drop">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#191c20" stroke="#2f343b"/><path d="M20 26V13m0 0-5 5m5-5 5 5M13 28h14" stroke="#d9dde3" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        <span><span style="color:var(--ink);font-size:15px;font-weight:500">Dépose ton export BoursoBank</span><br><span class="sub">ou clique pour choisir un fichier .csv, .xls ou .xlsx</span><br><span class="sub" style="font-size:12.5px" id="dropInfo"></span></span>
+        <input type="file" id="file" accept=".csv,.xls,.xlsx,.txt" hidden>
+      </label>
+      <div class="panel f6">
+        <label>Versements cumulés (€)<input id="capital" inputmode="decimal" placeholder="5 000"></label>
+        <label>Liquidités sur le PEA (€)<input id="cash" inputmode="decimal" placeholder="120"></label>
+      </div>
+    </div>
+    <details class="panel acc" id="lineDetails" style="align-self:start">
+      <summary id="lineTitle">Ajouter une ligne</summary>
+      <form id="lineForm">
+        <div class="f6">
+          <label>Valeur<input id="lName" required placeholder="Air Liquide"></label>
+          <label>Quantité<input id="lQty" inputmode="decimal" required></label>
+          <label>PRU (€)<input id="lPru" inputmode="decimal" required></label>
+          <label>Cours actuel (€)<input id="lPrice" inputmode="decimal"></label>
+          <label>Secteur<input id="lSector" list="sectors" placeholder="Industrie"></label>
+          <label>Type<select id="lType"><option>Action</option><option>ETF</option></select></label>
+          <label>Pays<input id="lCountry" placeholder="France"></label>
+          <label>Ticker eToro<input id="lTicker" placeholder="AI.PA"></label>
+        </div>
+        <div class="row" style="margin-top:16px"><button class="pri" type="submit" id="lSubmit">Ajouter</button><button type="button" class="ghost" id="lCancel" hidden>Annuler</button></div>
+        <datalist id="sectors"></datalist>
+      </form>
+    </details>
+  </div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.two .panel h3{font:400 24px/1.1 "Instrument Serif",serif;margin:0}
+.two form{margin:4px 0 8px}
+</style>
+<section class="sec"><div class="wrap">
+  <header><div><h2>Ventes et dividendes</h2><div class="sub">Ce qui est déjà encaissé</div></div></header>
+  <div class="two">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Ventes</h3><button class="sm ghost" data-copy="sales">Copier en CSV</button></div>
+      <details class="acc"><summary class="sub">Ajouter une vente</summary>
+      <form class="f6" id="saleForm">
+        <label>Date<input type="date" id="sDate" required></label>
+        <label>Compte<select id="sAcc"><option value="pea">PEA</option><option value="etoro">eToro</option></select></label>
+        <label>Valeur<input id="sName" required></label>
+        <label>Quantité<input id="sQty" inputmode="decimal" required></label>
+        <label>PRU (€)<input id="sPru" inputmode="decimal" required></label>
+        <label>Prix de vente (€)<input id="sPrice" inputmode="decimal" required></label>
+        <label>Frais (€)<input id="sFees" inputmode="decimal" value="0"></label>
+        <button class="pri" type="submit">Enregistrer</button>
+      </form></details>
+      <div class="scroll"><table id="salesTbl"><thead><tr><th>Date</th><th class="l">Valeur</th><th>Qté</th><th>PRU</th><th>Vente</th><th>Frais</th><th>Plus-value</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Dividendes</h3><button class="sm ghost" data-copy="divs">Copier en CSV</button></div>
+      <details class="acc"><summary class="sub">Ajouter un dividende</summary>
+      <form class="f6" id="divForm">
+        <label>Date<input type="date" id="dDate" required></label>
+        <label>Compte<select id="dAcc"><option value="pea">PEA</option><option value="etoro">eToro</option></select></label>
+        <label>Valeur<input id="dName" required></label>
+        <label>Montant net (€)<input id="dAmt" inputmode="decimal" required></label>
+        <button class="pri" type="submit">Enregistrer</button>
+      </form></details>
+      <div class="scroll"><table id="divTbl"><thead><tr><th>Date</th><th class="l">Valeur</th><th class="l">Compte</th><th>Net</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="sub" style="font-size:13px;margin:12px 0 0" id="divTot"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.rep h3{font:400 22px/1.1 "Instrument Serif",serif;margin:0 0 16px}
+.donut{display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;align-items:center}
+.donut svg{width:140px;height:140px}
+.lg{font-size:13px;display:grid;gap:6px;max-height:210px;overflow:auto}
+.lg div{display:flex;justify-content:space-between;gap:8px;color:var(--mute)}.lg b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.pbar{display:grid;grid-template-columns:8em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:13px;margin:5px 0;color:var(--mute)}
+.pbar .t{position:relative;height:6px;background:var(--s2);border-radius:3px}.pbar .t span{position:absolute;top:0;height:6px;border-radius:3px}
+.pbar .t::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--hair2)}
+</style>
+<section class="sec"><div class="wrap">
+  <header><div><h2>Répartition</h2><div class="sub">Où est ton argent</div></div></header>
+  <div class="rep" id="rep"></div>
+</div></section>
+
+<style>
+.foot{padding:44px 0 60px}
+.foot textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--hair2);border-radius:12px;padding:10px;margin-top:12px}
+</style>
+<section class="foot"><div class="wrap">
+  <details class="panel acc"><summary>Sauvegardes</summary>
+    <p class="sub" style="margin-top:0">Tout est enregistré sur cet appareil. Pour mettre à jour eToro (ou tout récupérer d'un coup), ouvre ta page Claude, appuie sur « Copier pour l'appli mobile » dans Sauvegardes, puis colle le texte ici avec Restaurer.</p>
+    <div class="row"><button id="bBackup">Copier la sauvegarde</button><button id="bRestoreShow">Restaurer</button><button class="ghost" id="bResetPea">Vider les positions PEA</button></div>
+    <div id="restoreBox" hidden><textarea id="restoreTxt" placeholder="Colle ici une sauvegarde"></textarea><button class="pri" id="bRestore" style="margin-top:10px">Restaurer</button></div>
+    <p class="sub" id="saveState"></p>
+  </details>
+</div></section>
+
+<style>
+#modal{position:fixed;inset:0;background:#000000c4;backdrop-filter:blur(6px);display:none;padding:max(3vw,12px);overflow:auto;z-index:9}
+#modal.on{display:block}
+#modal .panel{max-width:960px;margin:0 auto;background:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--hair);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+.kpi{background:var(--s1);padding:14px 16px}.kpi .k{font-size:12.5px;color:var(--dim)}.kpi .v{font:400 24px/1.2 "Instrument Serif",serif;white-space:nowrap}
+#modal h3{font:400 20px/1.1 "Instrument Serif",serif;margin:0 0 10px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--plat);color:#0b0c0e;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;display:none;z-index:10}
+</style>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Rapport"><div class="panel">
+  <div class="row" style="justify-content:space-between"><h2>Rapport</h2><button id="bClose">Fermer</button></div>
+  <div class="f6" style="margin:18px 0">
+    <label>Période<select id="rPreset"><option value="m0">Ce mois-ci</option><option value="m1">Mois dernier</option><option value="y0">Cette année</option><option value="all">Depuis le début</option><option value="c">Personnalisée</option></select></label>
+    <label>Du<input type="date" id="rFrom"></label>
+    <label>Au<input type="date" id="rTo"></label>
+  </div>
+  <div class="kpis" id="rKpis"></div>
+  <div class="fig" style="min-height:230px;margin:18px 0"><svg id="rSvg"></svg></div>
+  <div class="two"><div><h3>Dividendes de la période</h3><div id="rDivs"></div></div><div><h3>Ventes de la période</h3><div id="rSales"></div></div></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+// ---------- eToro : rempli par le relevé collé depuis la version Claude ----------
+const SEED = {asOf:null,fx:1.0886,totals:{totalValue:0,balance:0,unrealizedPnl:0},traders:[],direct:[]};
+// nom, secteur, pays, type, devise de cotation
+const META = {NVDA:["NVIDIA","Semi-conducteurs","États-Unis"],AMD:["AMD","Semi-conducteurs","États-Unis"],TSM:["TSMC","Semi-conducteurs","Taïwan"],MU:["Micron","Semi-conducteurs","États-Unis"],AVGO:["Broadcom","Semi-conducteurs","États-Unis"],SNDK:["SanDisk","Semi-conducteurs","États-Unis"],LSCC:["Lattice Semi.","Semi-conducteurs","États-Unis"],CRDO:["Credo","Semi-conducteurs","États-Unis"],TXN:["Texas Instruments","Semi-conducteurs","États-Unis"],LAES:["SEALSQ","Semi-conducteurs","Suisse"],GCT:["GigaCloud","Technologie","États-Unis"],
+ AMZN:["Amazon","Consommation","États-Unis"],GOOGL:["Alphabet A","Communication","États-Unis"],GOOG:["Alphabet C","Communication","États-Unis"],MSFT:["Microsoft","Technologie","États-Unis"],AAPL:["Apple","Technologie","États-Unis"],APP:["AppLovin","Technologie","États-Unis"],PANW:["Palo Alto Networks","Technologie","États-Unis"],PCOR:["Procore","Technologie","États-Unis"],YOU:["Clear Secure","Technologie","États-Unis"],RBRK:["Rubrik","Technologie","États-Unis"],ACN:["Accenture","Technologie","Irlande"],ANET:["Arista Networks","Technologie","États-Unis"],CPAY:["Corpay","Finance & assurance","États-Unis"],
+ NFLX:["Netflix","Communication","États-Unis"],DIS:["Disney","Communication","États-Unis"],VEON:["VEON","Communication","Pays-Bas"],
+ LLY:["Eli Lilly","Santé","États-Unis"],REGN:["Regeneron","Santé","États-Unis"],KNSA:["Kiniksa","Santé","États-Unis"],EXEL:["Exelixis","Santé","États-Unis"],ONC:["BeOne Medicines","Santé","Suisse"],GILD:["Gilead","Santé","États-Unis"],JNJ:["Johnson & Johnson","Santé","États-Unis"],DGX:["Quest Diagnostics","Santé","États-Unis"],AMGN:["Amgen","Santé","États-Unis"],MRK:["Merck","Santé","États-Unis"],
+ PLMR:["Palomar","Finance & assurance","États-Unis"],AIZ:["Assurant","Finance & assurance","États-Unis"],TRV:["Travelers","Finance & assurance","États-Unis"],"JYSK.CO":["Jyske Bank","Finance & assurance","Danemark",,"DKK"],ETOR:["eToro","Finance & assurance","Israël"],
+ "CAKE.US":["Cheesecake Factory","Consommation","États-Unis"],ELF:["e.l.f. Beauty","Consommation","États-Unis"],KO:["Coca-Cola","Consommation","États-Unis"],MO:["Altria","Consommation","États-Unis"],"7974.T":["Nintendo","Consommation","Japon",,"JPY"],"6758.T":["Sony","Consommation","Japon",,"JPY"],"UBI.PA":["Ubisoft","Communication","France",,"EUR"],
+ BE:["Bloom Energy","Énergie","États-Unis"],COP:["ConocoPhillips","Énergie","États-Unis"],"CVX.US":["Chevron","Énergie","États-Unis"],"NESTE.HE":["Neste","Énergie","Finlande",,"EUR"],
+ "NKT.CO":["NKT","Industrie & défense","Danemark",,"DKK"],"STRL.US":["Sterling Infra.","Industrie & défense","États-Unis"],LMT:["Lockheed Martin","Industrie & défense","États-Unis"],
+ "WDEF.L":["ETF Défense Europe","ETF","Multi-pays","ETF","GBP"],SCHD:["ETF Schwab Dividend","ETF","États-Unis","ETF"],"DTLA.L":["ETF Trésor US 20 ans+","ETF","États-Unis","ETF","USD"]};
+const meta = s => {const m=META[s]||[s,"Non classé","États-Unis"];return {name:m[0],sector:m[1],country:m[2],type:m[3]||"Action",ccy:m[4]||"USD"}};
+
+// ---------- utilitaires ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = (n,d=2) => isFinite(n)?n.toLocaleString("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:d,maximumFractionDigits:d}):"–";
+const num = (n,d=2) => isFinite(n)?n.toLocaleString("fr-FR",{maximumFractionDigits:d}):"–";
+const pct = n => isFinite(n)?(n>0?"+":"")+n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %":"–";
+const sgn = n => (n>0?"+":"")+eur(n);
+const cls = n => n>0?"up":n<0?"dn":"";
+const pnum = v => {if(typeof v==="number")return v;let s=String(v??"").replace(/[\s  €%$]/g,"");if(!s)return NaN;if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"");return parseFloat(s.replace(",","."))};
+const today = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fdate = s => s?new Date(s+"T12:00:00").toLocaleDateString("fr-FR"):"";
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const toast = t => {const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
+const PAL = ["#e6e8ec","#a9c7ff","#c8b6ff","#7fdcb4","#e8c9a0","#8fb8c9","#ff8a7a","#b9c3a1","#9a8fbf","#6f7b8a","#d4a5b8","#5d8f86","#4a4f57"];
+
+// ---------- état ----------
+const S = {pea:{lines:[],capital:0,cash:0},sales:[],divs:[],snaps:[]};
+let E = {live:false,fx:SEED.fx,asOf:SEED.asOf,totals:SEED.totals,traders:SEED.traders,hold:null};
+let view = "all", ready = {pea:false,snaps:false}, db=null, uidp=null;
+
+// ---------- eToro : agrégation ----------
+function aggregate(pos){
+  const tr = {}; E.traders.forEach(t=>tr[t.mirrorId]=t.username);
+  const m = {};
+  E.directInv=(pos.direct?.positions||[]).reduce((a,p)=>a+p.invested,0);
+  const add = (p,src)=>{const s=p.market.symbol;const h=m[s]||(m[s]={sym:s,units:0,inv:0,pnl:0,src:new Set()});h.units+=p.units*(p.direction==="short"?-1:1);h.inv+=p.invested;h.pnl+=p.pnl;h.src.add(src)};
+  (pos.direct?.positions||[]).forEach(p=>add(p,"Direct"));
+  (pos.mirrors||[]).forEach(mr=>(mr.positions||[]).forEach(p=>add(p,"Copie "+(tr[mr.mirrorId]||mr.mirrorId))));
+  return Object.values(m);
+}
+function seedHold(){return SEED.direct.map(d=>({sym:d.sym,units:d.units,inv:d.inv,pnl:d.pnl,src:new Set(["Direct"])}))}
+E.hold = seedHold();E.directInv=0;
+
+// ---------- lignes unifiées en € ----------
+function rows(){
+  const r=[];
+  if(view!=="etoro") S.pea.lines.forEach(l=>{const inv=l.qty*l.pru,val=l.qty*(l.price||l.pru);r.push({acc:"pea",id:l.id,name:l.name,qty:l.qty,pru:l.pru,price:l.price||l.pru,inv,val,sector:l.sector||"Non classé",type:l.type||"Action",country:l.country||"France",ccy:"EUR",src:""})});
+  if(view!=="pea") E.hold.forEach(h=>{const m=meta(h.sym),inv=h.inv/E.fx,val=(h.inv+h.pnl)/E.fx;r.push({acc:"etoro",id:h.sym,name:m.name,sym:h.sym,qty:h.units,pru:h.units?inv/h.units:0,price:h.units?val/h.units:0,inv,val,sector:m.sector,type:m.type,country:m.country,ccy:m.ccy,src:[...h.src].join(", ")})});
+  return r;
+}
+function accTotals(acc){
+  if(acc==="pea"){const ls=S.pea.lines;const lv=ls.reduce((a,l)=>a+l.qty*(l.price||l.pru),0),li=ls.reduce((a,l)=>a+l.qty*l.pru,0);const cash=S.pea.cash||0;const inv=S.pea.capital>0?S.pea.capital:li+cash;return {inv,val:lv+cash,lineInv:li,lineVal:lv,cash,closed:0}}
+  const inv=(E.traders.reduce((a,t)=>a+t.invested,0)+(E.directInv||0))/E.fx;
+  const val=E.totals.totalValue/E.fx;const cash=((E.totals.balance||0)+E.traders.reduce((a,t)=>a+(t.availableCash||0),0))/E.fx;const lineVal=val-cash,lineInv=lineVal-(E.totals.unrealizedPnl||0)/E.fx;
+  return {inv,val,lineInv,lineVal,cash,closed:E.traders.reduce((a,t)=>a+(t.closedPnl||0),0)/E.fx};
+}
+function totals(){
+  const accs=view==="all"?["pea","etoro"]:[view];const t={inv:0,val:0,lineInv:0,lineVal:0,cash:0,closed:0};
+  accs.forEach(a=>{const x=accTotals(a);for(const k in t)t[k]+=x[k]});
+  const inAcc=x=>view==="all"||x.acc===view;
+  t.sales=S.sales.filter(inAcc).reduce((a,s)=>a+(s.price-s.pru)*s.qty-(s.fees||0),0);
+  t.nSales=S.sales.filter(inAcc).length;
+  t.divs=S.divs.filter(inAcc).reduce((a,d)=>a+d.amt,0);t.nDivs=S.divs.filter(inAcc).length;
+  return t;
+}
+
+// ---------- rendu ----------
+function renderKpis(){
+  const t=totals(),r=rows();const pv=t.val-t.inv,perf=t.inv?pv/t.inv*100:NaN,lat=t.lineVal-t.lineInv;
+  const gw=r.filter(x=>x.val>x.inv).length;
+  $("heroLab").textContent="Valeur totale · "+(view==="pea"?"PEA BoursoBank":view==="etoro"?"eToro":"PEA + eToro");
+  $("heroVal").textContent=eur(t.val);
+  $("heroChip").innerHTML=`<span class="${cls(pv)}">${sgn(pv)}</span><span class="${cls(perf)}">${pct(perf)}</span>`;
+  $("heroSub").textContent=`sur ${eur(t.inv)} investis · ${eur(t.cash)} de liquidités`;
+  const K=[["Montant investi",eur(t.inv),view==="etoro"?"capital alloué, en €":"versements cumulés"],["Performance",`<span class="${cls(perf)}">${pct(perf)}</span>`,`<span class="${cls(pv)}">${sgn(pv)}</span>`],["Gains latents",`<span class="${cls(lat)}">${sgn(lat)}</span>`,`${gw} lignes gagnantes sur ${r.length}`],["Gains réalisés",`<span class="${cls(t.sales+t.closed)}">${sgn(t.sales+t.closed)}</span>`,`${t.nSales} vente${t.nSales>1?"s":""}${t.closed?" + clôtures eToro":""}`],["Dividendes",eur(t.divs),`${t.nDivs} versement${t.nDivs>1?"s":""}`]];
+  $("kpis").innerHTML=K.map(k=>`<div><div class="k">${k[0]}</div><div class="v amt">${k[1]}</div><div class="s amt">${k[2]}</div></div>`).join("");
+  const by=[...r].map(x=>({...x,p:x.inv?(x.val/x.inv-1)*100:0}));const tot=r.reduce((a,x)=>a+x.val,0)||1;
+  if(!by.length){$("strip").innerHTML='<span>Ajoute ou importe des lignes pour voir les statistiques.</span>';return}
+  const best=by.reduce((a,b)=>b.p>a.p?b:a),worst=by.reduce((a,b)=>b.p<a.p?b:a),big=by.reduce((a,b)=>b.val>a.val?b:a);
+  const top3=[...by].sort((a,b)=>b.val-a.val).slice(0,3).reduce((a,x)=>a+x.val,0)/tot*100;const etf=by.filter(x=>x.type==="ETF").reduce((a,x)=>a+x.val,0)/tot*100;
+  $("strip").innerHTML=`<span>Meilleure ligne <b>${esc(best.name)}</b> <span class="${cls(best.p)}">${pct(best.p)}</span></span><span>Pire ligne <b>${esc(worst.name)}</b> <span class="${cls(worst.p)}">${pct(worst.p)}</span></span><span>Plus gros poids <b>${esc(big.name)}</b> ${num(big.val/tot*100,1)} %</span><span>Top 3 <b>${num(top3,1)} %</b></span><span>Part ETF <b>${num(etf,1)} %</b></span>`;
+}
+function renderTable(){
+  const q=$("search").value.trim().toLowerCase(),so=$("sort").value;let r=rows();const tot=r.reduce((a,x)=>a+x.val,0)||1;
+  r=r.filter(x=>!q||(x.name+" "+(x.sym||"")+" "+x.sector).toLowerCase().includes(q));
+  const f={name:(a,b)=>a.name.localeCompare(b.name,"fr"),val:(a,b)=>b.val-a.val,pct:(a,b)=>(b.val/b.inv)-(a.val/a.inv),pnl:(a,b)=>(b.val-b.inv)-(a.val-a.inv)}[so];r.sort(f);
+  $("nLines").textContent=r.length+" ligne"+(r.length>1?"s":"")+" · valeur "+eur(r.reduce((a,x)=>a+x.val,0));
+  $("tbl").tBodies[0].innerHTML=r.length?r.map(x=>{const pv=x.val-x.inv,p=x.inv?pv/x.inv*100:0;return `<tr><td><div style="display:flex;align-items:center"><span class="av">${esc((x.sym||x.name).replace(/[^A-Za-z0-9]/g,"").slice(0,3).toUpperCase())}</span><span><span style="font-weight:500">${esc(x.name)}</span>${x.sym?` <span class="mute" style="font-size:12px">${esc(x.sym)}</span>`:""}${x.src?`<div class="mute" style="font-size:12px;white-space:normal;max-width:240px">${esc(x.src)}</div>`:""}</span></div></td><td class="l"><span class="tag ${x.acc}">${x.acc==="pea"?"PEA":"eToro"}</span></td><td>${num(x.qty,4)}</td><td class="amt">${eur(x.pru)}</td><td>${eur(x.price)}</td><td class="amt">${eur(x.inv)}</td><td class="amt">${eur(x.val)}</td><td class="amt ${cls(pv)}">${sgn(pv)}</td><td class="${cls(p)}">${pct(p)}</td><td>${num(x.val/tot*100,1)} %</td><td>${x.acc==="pea"?`<button class="sm" data-edit="${esc(x.id)}">Modifier</button> <button class="sm" data-del="${esc(x.id)}" aria-label="Supprimer">✕</button>`:""}</td></tr>`}).join(""):`<tr><td colspan="11" class="mute" style="text-align:left;white-space:normal">Aucune ligne. Importe ton export BoursoBank ou ajoute une ligne à la main.</td></tr>`;
+  $("fxNote").textContent=E.asOf?`eToro : montants convertis de USD en € au taux EUR/USD ${num(E.fx,4)} (relevé du ${new Date(E.asOf).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}).`:"eToro : appuie sur « Mettre à jour eToro » pour ajouter ton relevé.";
+}
+function renderLists(){
+  const inAcc=x=>view==="all"||x.acc===view;
+  const sl=S.sales.filter(inAcc).sort((a,b)=>b.date.localeCompare(a.date));
+  $("salesTbl").tBodies[0].innerHTML=sl.length?sl.map(s=>{const g=(s.price-s.pru)*s.qty-(s.fees||0);return `<tr><td>${fdate(s.date)}</td><td class="l">${esc(s.name)} <span class="tag ${s.acc}">${s.acc==="pea"?"PEA":"eToro"}</span></td><td>${num(s.qty,4)}</td><td class="amt">${eur(s.pru)}</td><td class="amt">${eur(s.price)}</td><td class="amt">${eur(s.fees||0)}</td><td class="amt ${cls(g)}">${sgn(g)} <span class="mute">(${pct((s.price/s.pru-1)*100)})</span></td><td><button class="sm" data-dels="${esc(s.id)}" aria-label="Supprimer">✕</button></td></tr>`}).join(""):`<tr><td colspan="8" class="mute" style="text-align:left">Aucune vente saisie.</td></tr>`;
+  const dl=S.divs.filter(inAcc).sort((a,b)=>b.date.localeCompare(a.date));
+  $("divTbl").tBodies[0].innerHTML=dl.length?dl.map(d=>`<tr><td>${fdate(d.date)}</td><td class="l">${esc(d.name)}</td><td class="l"><span class="tag ${d.acc}">${d.acc==="pea"?"PEA":"eToro"}</span></td><td class="amt up">${eur(d.amt)}</td><td><button class="sm" data-deld="${esc(d.id)}" aria-label="Supprimer">✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="mute" style="text-align:left">Aucun dividende saisi.</td></tr>`;
+  const y=new Date().getFullYear()+"";$("divTot").innerHTML=`Total : <b class="amt">${eur(dl.reduce((a,d)=>a+d.amt,0))}</b> · dont ${y} : <b class="amt">${eur(dl.filter(d=>d.date.startsWith(y)).reduce((a,d)=>a+d.amt,0))}</b>`;
+}
+function group(r,key){const m={};r.forEach(x=>m[x[key]]=(m[x[key]]||0)+x.val);const tot=Object.values(m).reduce((a,b)=>a+b,0)||1;let a=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v/tot*100]);if(a.length>12){const o=a.slice(11).reduce((s,x)=>s+x[1],0);a=a.slice(0,11).concat([["Autres",o]])}return a}
+function donut(title,items){
+  let a0=-Math.PI/2,paths="";items.forEach(([k,p],i)=>{const a1=a0+p/100*Math.PI*2-0.0001;const L=a1-a0>Math.PI?1:0,R=70,r=58,c=75;const P=(a,rad)=>[c+rad*Math.cos(a),c+rad*Math.sin(a)];const [x1,y1]=P(a0,R),[x2,y2]=P(a1,R),[x3,y3]=P(a1,r),[x4,y4]=P(a0,r);paths+=`<path d="M${x1} ${y1}A${R} ${R} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r} ${r} 0 ${L} 0 ${x4} ${y4}Z" fill="${PAL[i%PAL.length]}"/>`;a0=a1+0.0001});
+  return `<div class="panel"><h3>${title}</h3>${items.length?`<div class="donut"><svg viewBox="0 0 150 150" role="img" aria-label="${title}">${paths}<text x="75" y="80" text-anchor="middle" fill="#8b929c" font-size="13">${items.length} ${items.length>1?"postes":"poste"}</text></svg><div class="lg">${items.map(([k,p],i)=>`<div><span><i style="background:${PAL[i%PAL.length]}"></i>${esc(k)}</span><b>${num(p,1)} %</b></div>`).join("")}</div></div>`:'<p class="mute">Pas encore de données.</p>'}</div>`;
+}
+function renderRep(){
+  const r=rows();const byLine=r.map(x=>({...x,k:x.name}));
+  let html=donut("Par ligne",group(byLine,"k"))+donut("Par secteur",group(r,"sector"))+donut("Par pays",group(r,"country"))+donut("Type d'actif",group(r,"type"))+donut("Devise de cotation",group(r,"ccy"));
+  if(view==="all")html+=donut("Par compte",[["PEA",accTotals("pea").val],["eToro",accTotals("etoro").val]].map(([k,v],_,a)=>[k,v/(a[0][1]+a[1][1]||1)*100]));
+  if(view!=="pea"){html+=`<div class="panel"><h3>eToro par trader copié</h3>${E.traders.map(t=>{const p=t.invested?(t.value/t.invested-1)*100:0;return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-bottom:1px solid var(--hair);padding:12px 0"><span><b>${esc(t.username)}</b><br><span class="mute" style="font-size:13px">investi <span class="amt">${eur(t.invested/E.fx)}</span> · clôturé <span class="amt ${cls(t.closedPnl)}">${sgn((t.closedPnl||0)/E.fx)}</span></span></span><span style="text-align:right"><b class="amt">${eur(t.value/E.fx)}</b><br><span class="${cls(p)}">${pct(p)}</span></span></div>`}).join("")}</div>`}
+  const pr=r.map(x=>({n:x.name,p:x.inv?(x.val/x.inv-1)*100:0})).sort((a,b)=>b.p-a.p);const mx=Math.max(1,...pr.map(x=>Math.abs(x.p)));
+  html+=`<div class="panel"><h3>Performance par valeur</h3><div style="max-height:360px;overflow:auto">${pr.map(x=>`<div class="pbar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><span class="t"><span style="${x.p>=0?"left:50%":"right:50%"};width:${Math.abs(x.p)/mx*50}%;background:${x.p>=0?"var(--up)":"var(--dn)"}"></span></span><span class="${cls(x.p)}" style="text-align:right">${pct(x.p).replace(" %","%")}</span></div>`).join("")||'<p class="mute">Pas encore de données.</p>'}</div></div>`;
+  $("rep").innerHTML=html;
+}
+function snapVal(s){return view==="all"?{inv:(s.pea?.inv||0)+(s.etoro?.inv||0),val:(s.pea?.val||0)+(s.etoro?.val||0)}:(s[view]||{inv:0,val:0})}
+function lineChart(svg,snaps,sel){
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pts=snaps.map(s=>({d:s.date,...snapVal(s)}));
+    if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#8b929c" text-anchor="middle" font-size="14">La courbe apparaît dès le 2e instantané (${pts.length}/2).</text>`;return}
+    const pl=W<520?8:62,pr=12,pt=14,pb=26,vs=pts.flatMap(p=>[p.val,p.inv]);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=(hi-lo)*0.1||hi*0.05||1;lo-=pad;hi+=pad;
+    const X=i=>pl+i/(pts.length-1)*(W-pl-pr),Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+    let g="";for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2025"/>`+(W<520?"":`<text x="${pl-8}" y="${Y(v)+4}" fill="#5d646e" font-size="12" text-anchor="end" class="amt">${Math.round(v).toLocaleString("fr-FR")} €</text>`)}
+    const path=k=>pts.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p[k]).toFixed(1)).join("");
+    const area=path("val")+`L${X(pts.length-1)} ${H-pb}L${X(0)} ${H-pb}Z`;
+    const gid="g"+Math.random().toString(36).slice(2,7);g+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde3" stop-opacity=".22"/><stop offset="1" stop-color="#d9dde3" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#${gid})"/><path d="${path("inv")}" fill="none" stroke="#5d646e" stroke-width="1.5" stroke-dasharray="4 4"/><path d="${path("val")}" fill="none" stroke="#eef0f3" stroke-width="2"/>`;
+    g+=`<text x="${pl}" y="${H-6}" fill="#5d646e" font-size="12">${fdate(pts[0].d)}</text><text x="${W-pr}" y="${H-6}" fill="#5d646e" font-size="12" text-anchor="end">${fdate(pts[pts.length-1].d)}</text>`;
+    if(sel!=null&&pts[sel])g+=`<line x1="${X(sel)}" x2="${X(sel)}" y1="${pt}" y2="${H-pb}" stroke="#3a3f47"/><circle cx="${X(sel)}" cy="${Y(pts[sel].val)}" r="9" fill="#eef0f322"/><circle cx="${X(sel)}" cy="${Y(pts[sel].val)}" r="4.5" fill="#fff"/>`;
+    svg.innerHTML=g};
+  draw();return draw;
+}
+let evoDraw=null;const evoRO=new ResizeObserver(()=>evoDraw&&evoDraw());evoRO.observe($("evoSvg"));
+function renderEvo(){
+  const sn=[...S.snaps].sort((a,b)=>a.date.localeCompare(b.date));const sl=$("evoSlider");sl.max=Math.max(0,sn.length-1);if(+sl.value>sn.length-1||!renderEvo.touched)sl.value=sl.max;
+  const i=+sl.value;evoDraw=lineChart($("evoSvg"),sn,sn.length?i:null);
+  if(!sn.length){$("evoInfo").innerHTML='<div><dt>Historique</dt><dd class="mute">Aucun instantané pour l\'instant</dd></div>';return}
+  const s=sn[i],v=snapVal(s);const ref=new Date(s.date+"T12:00:00");ref.setMonth(ref.getMonth()-1);const rs=ref.toISOString().slice(0,10);const prev=[...sn].reverse().find(x=>x.date<=rs)||sn[0];const pv=snapVal(prev);const d=v.val-pv.val;
+  $("evoInfo").innerHTML=`<div><dt>Date</dt><dd>${fdate(s.date)}</dd></div><div><dt>Valeur</dt><dd class="amt">${eur(v.val)}</dd></div><div><dt>Investi</dt><dd class="amt">${eur(v.inv)}</dd></div><div><dt>+/- value</dt><dd class="amt ${cls(v.val-v.inv)}">${sgn(v.val-v.inv)}</dd></div><div><dt>Sur un mois</dt><dd class="amt ${cls(d)}">${sgn(d)}</dd></div>`;
+}
+function render(){renderKpis();renderTable();renderLists();renderRep();renderEvo();
+  $("capital").value=S.pea.capital||"";$("cash").value=S.pea.cash||"";
+  $("sectors").innerHTML=[...new Set(["Technologie","Semi-conducteurs","Santé","Finance & assurance","Consommation","Luxe","Communication","Énergie","Industrie & défense","Immobilier","ETF",...S.pea.lines.map(l=>l.sector).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join("");}
+
+// ---------- stockage ----------
+const LS="pf-pea-etoro-v1";
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||"null");if(d){Object.assign(S,d)}}catch(e){}}
+const col = n => db.collection("data/users/"+uidp+"/lists/"+n);
+async function savePea(){if(db){try{await db.collection("data/users/"+uidp).doc("pea").set({...S.pea,updated:Date.now()});$("saveState").textContent="Enregistré."}catch(e){$("saveState").textContent="Échec de l'enregistrement : "+e.message}}else lsSave()}
+async function putItem(n,it){S[n]=S[n].filter(x=>(x.id||x.date)!==(it.id||it.date)).concat([it]);render();if(db){try{await col(n).doc(it.id||it.date).set(it)}catch(e){toast("Échec de l'enregistrement")}}else lsSave()}
+async function delItem(n,id){S[n]=S[n].filter(x=>(x.id||x.date)!==id);render();if(db){try{await col(n).doc(id).delete()}catch(e){toast("Échec de la suppression")}}else lsSave()}
+
+// ---------- instantanés ----------
+function makeSnap(){const p=accTotals("pea"),e=accTotals("etoro");return {date:today(),pea:{inv:+p.inv.toFixed(2),val:+p.val.toFixed(2)},etoro:{inv:+e.inv.toFixed(2),val:+e.val.toFixed(2)},live:E.live}}
+function autoSnap(){if(!ready.pea||!ready.snaps||!(E.asOf||S.pea.lines.length))return;if(!S.snaps.some(s=>s.date===today()))putItem("snaps",makeSnap())}
+
+// ---------- import ----------
+function parseCSV(t){const first=t.split(/\r?\n/).find(l=>l.trim())||"";const d=[";","\t",","].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const out=[];let row=[],cur="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){cur+='"';i++}else q=false}else cur+=c}else if(c=='"')q=true;else if(c===d){row.push(cur);cur=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(cur);out.push(row);row=[];cur=""}else cur+=c}if(cur||row.length){row.push(cur);out.push(row)}return out.filter(r=>r.some(c=>String(c).trim()))}
+function fromTable(tb){
+  const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const hi=tb.findIndex(r=>r.some(c=>/quant|qte|nombre/.test(norm(c))));if(hi<0)throw new Error("colonne Quantité introuvable");
+  const h=tb[hi].map(norm),find=re=>h.findIndex(c=>re.test(c));
+  const ci={name:find(/^name$|libell|^nom|valeur$|^valeur|titre|instrument|designation/),isin:find(/isin/),qty:find(/quant|qte|nombre/),pru:find(/pru|prix de revient|revient|pam|prix moyen|buyingprice|^buying|average/),price:find(/cours|dernier|prix actuel|lastprice|^last$|^price$/),val:find(/valoris|^montant$|valeur actuelle|^amount$/)};
+  if(ci.name<0)ci.name=h.findIndex((c,i)=>i!==ci.qty&&i!==ci.isin);
+  const old={};S.pea.lines.forEach(l=>{old[(l.isin||l.name).toLowerCase()]=l});
+  return tb.slice(hi+1).map(r=>{const qty=pnum(r[ci.qty]);if(!(qty>0))return null;const name=String(r[ci.name]??"").trim();const isin=ci.isin>=0?String(r[ci.isin]??"").trim():"";let price=ci.price>=0?pnum(r[ci.price]):NaN;if(!(price>0)&&ci.val>=0)price=pnum(r[ci.val])/qty;const pru=ci.pru>=0?pnum(r[ci.pru]):price;const o=old[(isin||name).toLowerCase()]||{};
+    return {id:o.id||uid(),name,isin,qty,pru:pru>0?pru:price,price:price>0?price:pru,sector:o.sector||"",type:o.type||(/etf|ucits|msci|s&p|amundi|lyxor|ishares|bnp.*easy/i.test(name)?"ETF":"Action"),country:o.country||(isin?({FR:"France",NL:"Pays-Bas",DE:"Allemagne",IT:"Italie",ES:"Espagne",BE:"Belgique",LU:"Luxembourg",IE:"Irlande",FI:"Finlande"}[isin.slice(0,2)]||isin.slice(0,2)):"France"),ticker:o.ticker||""}}).filter(x=>x&&x.name);
+}
+async function loadXLSX(){if(window.XLSX)return;await new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>ko(new Error("lecteur Excel indisponible"));document.head.appendChild(s)})}
+async function importFile(f){
+  try{$("dropInfo").textContent="Lecture de "+f.name+"…";let tb;
+    if(/\.xlsx?$/i.test(f.name)){await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});tb=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""})}
+    else{const buf=await f.arrayBuffer();let t=new TextDecoder("utf-8").decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder("windows-1252").decode(buf);tb=parseCSV(t)}
+    const lines=fromTable(tb);if(!lines.length)throw new Error("aucune ligne reconnue");
+    S.pea.lines=lines;await savePea();render();if(ready.snaps)putItem("snaps",makeSnap());
+    $("dropInfo").textContent=`${lines.length} lignes importées le ${new Date().toLocaleDateString("fr-FR")}. Vérifie les secteurs dans le tableau.`;toast(lines.length+" lignes importées");
+  }catch(e){$("dropInfo").textContent="Import impossible : "+e.message+". Vérifie que le fichier contient bien les colonnes Libellé, Quantité, PRU et Cours.";}
+}
+
+// ---------- événements ----------
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+$("bHide").onclick=()=>{document.body.classList.toggle("hide");$("bHide").textContent=document.body.classList.contains("hide")?"Afficher":"Masquer";try{localStorage.setItem(LS+"-hide",document.body.classList.contains("hide")?"1":"")}catch(e){}};
+try{if(localStorage.getItem(LS+"-hide")){document.body.classList.add("hide");$("bHide").textContent="Afficher"}}catch(e){}
+$("search").oninput=renderTable;$("sort").onchange=renderTable;
+$("evoSlider").oninput=()=>{renderEvo.touched=true;renderEvo()};
+const drop=$("drop");drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};drop.ondragleave=()=>drop.classList.remove("over");drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");if(e.dataTransfer.files[0])importFile(e.dataTransfer.files[0])};
+$("file").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
+$("capital").onchange=()=>{S.pea.capital=pnum($("capital").value)||0;savePea();render()};
+$("cash").onchange=()=>{S.pea.cash=pnum($("cash").value)||0;savePea();render()};
+let editing=null;
+function resetForm(){editing=null;$("lineForm").reset();$("lineTitle").textContent="Ajouter une ligne";$("lSubmit").textContent="Ajouter";$("lCancel").hidden=true;$("lineDetails").open=false}
+$("lCancel").onclick=resetForm;
+$("lineForm").onsubmit=e=>{e.preventDefault();const l={id:editing||uid(),name:$("lName").value.trim(),qty:pnum($("lQty").value),pru:pnum($("lPru").value),price:pnum($("lPrice").value)||pnum($("lPru").value),sector:$("lSector").value.trim(),type:$("lType").value,country:$("lCountry").value.trim()||"France",ticker:$("lTicker").value.trim().toUpperCase()};
+  if(!(l.qty>0&&l.pru>0)){toast("Quantité et PRU doivent être des nombres");return}
+  const o=S.pea.lines.find(x=>x.id===l.id);if(o)l.isin=o.isin;S.pea.lines=S.pea.lines.filter(x=>x.id!==l.id).concat([l]);savePea();resetForm();render();toast("Ligne enregistrée")};
+$("tbl").onclick=e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
+  if(ed){const l=S.pea.lines.find(x=>x.id===ed.dataset.edit);if(!l)return;editing=l.id;$("lName").value=l.name;$("lQty").value=l.qty;$("lPru").value=l.pru;$("lPrice").value=l.price;$("lSector").value=l.sector||"";$("lType").value=l.type||"Action";$("lCountry").value=l.country||"";$("lTicker").value=l.ticker||"";$("lineTitle").textContent="Modifier "+l.name;$("lSubmit").textContent="Enregistrer";$("lCancel").hidden=false;$("lineDetails").open=true;$("lineDetails").scrollIntoView({behavior:"smooth",block:"center"})}
+  if(dl){const b=dl;if(b.dataset.confirm){S.pea.lines=S.pea.lines.filter(x=>x.id!==b.dataset.del);savePea();render()}else{b.dataset.confirm=1;b.textContent="Sûr ?";setTimeout(()=>{b.textContent="✕";delete b.dataset.confirm},2500)}}};
+$("sDate").value=$("dDate").value=today();
+$("saleForm").onsubmit=e=>{e.preventDefault();putItem("sales",{id:uid(),date:$("sDate").value,acc:$("sAcc").value,name:$("sName").value.trim(),qty:pnum($("sQty").value),pru:pnum($("sPru").value),price:pnum($("sPrice").value),fees:pnum($("sFees").value)||0});e.target.reset();$("sDate").value=today();$("sFees").value=0};
+$("divForm").onsubmit=e=>{e.preventDefault();putItem("divs",{id:uid(),date:$("dDate").value,acc:$("dAcc").value,name:$("dName").value.trim(),amt:pnum($("dAmt").value)});e.target.reset();$("dDate").value=today()};
+$("salesTbl").onclick=e=>{const b=e.target.closest("[data-dels]");if(b)delItem("sales",b.dataset.dels)};
+$("divTbl").onclick=e=>{const b=e.target.closest("[data-deld]");if(b)delItem("divs",b.dataset.deld)};
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){$("restoreBox").hidden=false;$("restoreTxt").value=t;toast("Copie refusée : le texte est affiché en bas de page")}}
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const n=b.dataset.copy;const csv=n==="sales"?["Date;Compte;Valeur;Quantité;PRU;Prix de vente;Frais;Plus-value"].concat(S.sales.map(s=>[s.date,s.acc,s.name,s.qty,s.pru,s.price,s.fees||0,((s.price-s.pru)*s.qty-(s.fees||0)).toFixed(2)].join(";"))):["Date;Compte;Valeur;Montant net"].concat(S.divs.map(d=>[d.date,d.acc,d.name,d.amt].join(";")));copy(csv.join("\n").replace(/\./g,","),"CSV copié, colle-le dans Excel")});
+$("bBackup").onclick=()=>copy(JSON.stringify(S),"Sauvegarde copiée");
+$("bRestoreShow").onclick=()=>{$("restoreBox").hidden=!$("restoreBox").hidden};
+$("bRestore").onclick=async()=>{try{const d=JSON.parse($("restoreTxt").value);if(!d.pea)throw 0;S.pea=d.pea;await savePea();for(const n of ["sales","divs","snaps"])for(const it of d[n]||[])await putItem(n,it);render();toast("Sauvegarde restaurée")}catch(e){toast("Sauvegarde illisible")}};
+$("bResetPea").onclick=e=>{const b=e.target;if(b.dataset.confirm){S.pea.lines=[];savePea();render();b.textContent="Vider les positions PEA";delete b.dataset.confirm}else{b.dataset.confirm=1;b.textContent="Confirmer : tout supprimer ?";setTimeout(()=>{b.textContent="Vider les positions PEA";delete b.dataset.confirm},3000)}};
+$("bSnap").onclick=()=>{putItem("snaps",makeSnap());toast("Instantané enregistré")};
+$("bClearSnap").onclick=e=>{const b=e.target;if(b.dataset.confirm){[...S.snaps].forEach(s=>delItem("snaps",s.date));b.textContent="Vider l'historique";delete b.dataset.confirm}else{b.dataset.confirm=1;b.textContent="Confirmer la suppression";setTimeout(()=>{b.textContent="Vider l'historique";delete b.dataset.confirm},3000)}};
+
+// ---------- rapport ----------
+let rDraw=null;const rRO=new ResizeObserver(()=>rDraw&&rDraw());rRO.observe($("rSvg"));
+function setPreset(){const p=$("rPreset").value,d=new Date(),y=d.getFullYear(),m=d.getMonth();const f=(Y,M,D)=>{const x=new Date(Y,M,D);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+  if(p==="m0"){$("rFrom").value=f(y,m,1);$("rTo").value=today()}if(p==="m1"){$("rFrom").value=f(y,m-1,1);$("rTo").value=f(y,m,0)}if(p==="y0"){$("rFrom").value=f(y,0,1);$("rTo").value=today()}if(p==="all"){$("rFrom").value=[...S.snaps,...S.divs,...S.sales].map(x=>x.date).sort()[0]||today();$("rTo").value=today()}renderReport()}
+function renderReport(){const a=$("rFrom").value,b=$("rTo").value;const inAcc=x=>view==="all"||x.acc===view;const inP=x=>x.date>=a&&x.date<=b;
+  const sn=[...S.snaps].sort((x,y)=>x.date.localeCompare(y.date)).filter(inP);const last=sn[sn.length-1],first=sn[0];const lv=last?snapVal(last):null,fv=first?snapVal(first):null;
+  const dv=S.divs.filter(inAcc).filter(inP),sa=S.sales.filter(inAcc).filter(inP);const sg=sa.reduce((s,x)=>s+(x.price-x.pru)*x.qty-(x.fees||0),0);
+  $("rKpis").innerHTML=[["Montant investi",lv?eur(lv.inv):"–"],["Valeur en fin de période",lv?eur(lv.val):"–"],["Performance depuis le départ",lv?`<span class="${cls(lv.val-lv.inv)}">${pct((lv.val/lv.inv-1)*100)}</span>`:"–"],["Variation sur la période",lv&&fv?`<span class="${cls(lv.val-fv.val)}">${sgn(lv.val-fv.val)}</span>`:"–"],["Dividendes reçus",eur(dv.reduce((s,x)=>s+x.amt,0))],["Plus-values de vente",`<span class="${cls(sg)}">${sgn(sg)}</span>`]].map(k=>`<div class="kpi"><div class="k">${k[0]}</div><div class="v amt">${k[1]}</div></div>`).join("");
+  rDraw=lineChart($("rSvg"),sn,null);
+  $("rDivs").innerHTML=dv.length?`<table>${dv.map(d=>`<tr><td>${fdate(d.date)}</td><td class="l">${esc(d.name)}</td><td class="amt up">${eur(d.amt)}</td></tr>`).join("")}</table>`:'<p class="mute">Aucun dividende sur la période.</p>';
+  $("rSales").innerHTML=sa.length?`<table>${sa.map(s=>{const g=(s.price-s.pru)*s.qty-(s.fees||0);return `<tr><td>${fdate(s.date)}</td><td class="l">${esc(s.name)}</td><td class="amt ${cls(g)}">${sgn(g)}</td></tr>`}).join("")}</table>`:'<p class="mute">Aucune vente sur la période.</p>';}
+$("bReport").onclick=()=>{$("modal").classList.add("on");setPreset();$("bClose").focus()};
+$("bClose").onclick=()=>$("modal").classList.remove("on");
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("modal").classList.remove("on")});
+$("rPreset").onchange=setPreset;$("rFrom").onchange=$("rTo").onchange=()=>{$("rPreset").value="c";renderReport()};
+
+// ---------- appli autonome : eToro via relevé collé ----------
+const LSE=LS+"-etoro";
+function applyEtoro(e){if(!e||!e.hold)return false;E.asOf=e.asOf;E.fx=e.fx||E.fx;E.totals=e.totals||E.totals;E.traders=e.traders||[];E.directInv=e.directInv||0;E.hold=e.hold.map(h=>({...h,src:new Set(h.src||[])}));return true}
+function loadEtoro(){try{applyEtoro(JSON.parse(localStorage.getItem(LSE)||"null"))}catch(e){}}
+function saveEtoro(e){try{localStorage.setItem(LSE,JSON.stringify(e))}catch(x){}}
+function setStatus(){$("status").textContent=(E.asOf?"eToro : relevé du "+new Date(E.asOf).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"eToro : aucun relevé pour l'instant")+" · données enregistrées sur cet appareil"}
+$("bRefresh").onclick=()=>{const d=document.querySelector(".foot details");d.open=true;$("restoreBox").hidden=false;$("restoreTxt").placeholder="Colle ici le texte copié depuis ta page Claude (bouton « Copier pour l'appli mobile »)";$("restoreTxt").focus();d.scrollIntoView({behavior:"smooth"})};
+$("bRestore").onclick=async()=>{try{const d=JSON.parse($("restoreTxt").value);let msg;
+  if(d.kind==="patrimoine-export"){applyEtoro(d.etoro);saveEtoro(d.etoro);Object.assign(S,d.data);lsSave();msg="Appli mise à jour"}
+  else if(d.pea){Object.assign(S,d);lsSave();msg="Sauvegarde restaurée"}else throw 0;
+  $("restoreTxt").value="";$("restoreBox").hidden=true;setStatus();render();autoSnap();toast(msg)}catch(e){toast("Texte illisible : recopie-le depuis ta page Claude")}};
+
+// ---------- démarrage ----------
+lsLoad();loadEtoro();ready.pea=ready.snaps=true;render();setStatus();autoSnap();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
