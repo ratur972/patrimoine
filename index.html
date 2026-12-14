@@ -248,7 +248,7 @@ input[type=range]{padding:0;min-height:26px;border:0;background:transparent;acce
     <div style="border-top:1px solid var(--hair);margin-top:18px;padding-top:18px">
       <div style="font-weight:500">Relais eToro (mise à jour automatique)</div>
       <p class="sub" style="margin:4px 0 12px">Adresse de ton relais Cloudflare et le code que tu as choisi. Laisse vide pour continuer avec le copier-coller.</p>
-      <div class="f6"><label>Adresse du relais<input id="rlUrl" placeholder="https://patrimoine-etoro.xxx.workers.dev" inputmode="url" autocomplete="off"></label><label>Code<input id="rlCode" type="password" autocomplete="off"></label><button class="pri" id="rlSave" type="button">Enregistrer et tester</button></div>
+      <div class="f6"><label>Adresse du relais<input id="rlUrl" placeholder="https://patrimoine-etoro.xxx.workers.dev" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Code<input id="rlCode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><button class="pri" id="rlSave" type="button">Enregistrer et tester</button></div>
     </div>
   </details>
 </div></section>
@@ -514,13 +514,13 @@ function setStatus(){$("status").textContent=(E.asOf?"eToro : relevé du "+new D
 const LSR=LS+"-relay";let relay={};try{relay=JSON.parse(localStorage.getItem(LSR)||"{}")}catch(e){}
 $("rlUrl").value=relay.url||"";
 async function fetchRelay(manual){if(!relay.url)return false;$("bRefresh").textContent="Actualisation…";
-  try{const r=await fetch(relay.url,{headers:{Authorization:"Bearer "+(relay.code||"")},cache:"no-store"});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||("erreur "+r.status));
+  try{const r=await fetch(relay.url,{headers:{Authorization:"Bearer "+(relay.code||"").trim()},cache:"no-store"});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||("erreur "+r.status));
     if(!d.fx)d.fx=E.fx;applyEtoro(d);saveEtoro(d);setStatus();$("status").textContent="eToro en direct · mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · données enregistrées sur cet appareil";render();autoSnap();if(manual)toast("eToro actualisé");return true}
-  catch(e){$("status").textContent="Relais eToro injoignable ("+e.message+") · dernier relevé affiché";if(manual)toast("Échec : "+e.message);return false}
+  catch(e){$("status").textContent="Relais eToro injoignable ("+e.message+") · dernier relevé affiché";if(manual)toast(/code incorrect/.test(e.message)?"Code refusé : ressaisis-le dans Sauvegardes → Relais eToro":"Échec : "+e.message);return false}
   finally{$("bRefresh").textContent="Actualiser eToro"}}
 function openPaste(){const d=document.querySelector(".foot details");d.open=true;$("restoreBox").hidden=false;$("restoreTxt").placeholder="Colle ici le texte copié depuis ta page Claude (bouton « Copier pour l'appli mobile »)";$("restoreTxt").focus();d.scrollIntoView({behavior:"smooth"})}
 $("bRefresh").onclick=()=>{if(relay.url)fetchRelay(true);else openPaste()};
-$("rlSave").onclick=async()=>{relay={url:$("rlUrl").value.trim(),code:$("rlCode").value};try{localStorage.setItem(LSR,JSON.stringify(relay))}catch(e){}$("rlCode").value="";
+$("rlSave").onclick=async()=>{relay={url:$("rlUrl").value.trim().replace(/\/+$/,""),code:$("rlCode").value.trim()};if(!relay.code&&relay.url){toast("Entre le code choisi dans Cloudflare (APP_TOKEN)");return}try{localStorage.setItem(LSR,JSON.stringify(relay))}catch(e){}$("rlCode").value="";
   if(!relay.url){toast("Relais désactivé");$("bRefresh").textContent="Mettre à jour eToro";return}if(await fetchRelay(true))toast("Relais connecté")};
 setInterval(()=>{if(relay.url&&document.visibilityState==="visible")fetchRelay(false)},600000);
 document.addEventListener("visibilitychange",()=>{if(relay.url&&document.visibilityState==="visible"&&Date.now()-new Date(E.asOf||0)>300000)fetchRelay(false)});

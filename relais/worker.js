@@ -16,7 +16,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
-    if (!env.APP_TOKEN || req.headers.get("Authorization") !== "Bearer " + env.APP_TOKEN) return json({ error: "code incorrect" }, 401);
+    if (!env.APP_TOKEN || (req.headers.get("Authorization") || "").trim() !== "Bearer " + String(env.APP_TOKEN).trim()) return json({ error: "code incorrect" }, 401);
     if (!env.ETORO_API_KEY || !env.ETORO_USER_KEY) return json({ error: "clés eToro manquantes dans Cloudflare" }, 500);
 
     const get = async (path) => {
